@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Nexus Architect | Global Math & Market</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;800&family=JetBrains+Mono&display=swap');
+        :root { --neon: #00f2ff; --pink: #ff007a; --gold: #f1c40f; --bg: #020205; --glass: rgba(15, 15, 35, 0.95); }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: white; font-family: 'Inter', sans-serif; position: fixed; }
+        canvas { position: fixed; inset: 0; z-index: 1; }
+
+        /* BROADCAST */
+        #broadcast-banner { position: fixed; top: -100px; left: 0; width: 100%; height: 60px; background: linear-gradient(90deg, var(--neon), var(--pink)); z-index: 9999; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron'; font-weight: 900; transition: 0.5s; border-bottom: 2px solid white; }
+        #broadcast-banner.active { top: 0; }
+        
+        /* HUD & NAVIGATION */
+        #hud { position: fixed; top: 15px; left: 15px; right: 15px; z-index: 2000; display: none; justify-content: space-between; pointer-events: none; }
+        .nav-bar { display: flex; gap: 5px; pointer-events: auto; }
+        .nav-btn { background: var(--glass); color: white; border: 1px solid rgba(255,255,255,0.1); padding: 8px 10px; border-radius: 10px; cursor: pointer; font-family: 'Orbitron'; font-size: 0.5rem; backdrop-filter: blur(10px); }
+        .nav-btn.active { background: var(--neon); color: black; font-weight: 900; }
+
+        .screen { position: fixed; inset: 0; z-index: 100; display: none; flex-direction: column; padding: 90px 20px 60px 20px; overflow-y: auto; background: rgba(0,0,0,0.85); backdrop-filter: blur(20px); }
+        .panel { background: var(--glass); border-radius: 20px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); width: 100%; margin-bottom: 15px; }
+        
+        /* MARKET CARDS */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .shop-card { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+        
+        .input-field { width: 100%; padding: 12px; margin: 8px 0; background: #000; border: 1px solid #333; color: white; border-radius: 10px; font-family: 'Orbitron'; text-align: center; font-size: 0.8rem; }
+        .action-btn { width: 100%; padding: 15px; border-radius: 12px; border: none; font-weight: 900; cursor: pointer; background: var(--pink); color: white; font-family: 'Orbitron'; text-transform: uppercase; font-size: 0.7rem; }
+        
+        #math-display { text-align: center; margin: auto; max-width: 500px; pointer-events: auto; }
+        .grade-badge { background: var(--neon); color: black; padding: 4px 10px; border-radius: 20px; font-family: 'Orbitron'; font-size: 0.6rem; font-weight: 900; }
+    </style>
+</head>
+<body>
+
+    <div id="broadcast-banner"><span id="broadcast-text">KING: MARKET OPEN</span></div>
+
+    <div id="screen-setup" class="screen" style="display:flex;">
+        <div class="panel" style="max-width: 400px; margin: auto; text-align: center;">
+            <h2 style="font-family:'Orbitron'; color:var(--neon);">MATH ARCHITECT</h2>
+            <input type="text" id="interest-1" class="input-field" placeholder="Interest (e.g. Dogs)">
+            <input type="text" id="interest-2" class="input-field" placeholder="Interest (e.g. Lego)">
+            <button class="action-btn" onclick="Setup.complete()">SYNC PROFILE</button>
+        </div>
+    </div>
+
+    <canvas id="world"></canvas>
+
+    <div id="hud">
+        <div>
+            <div class="grade-badge">GRADE: <span id="cur-grade">5</span></div>
+            <div style="font-family:'Orbitron'; color:var(--gold); margin-top:5px;">💎 <span id="gems">0</span></div>
+        </div>
+        <div class="nav-bar">
+            <button id="nav-core" class="nav-btn active" onclick="Router.go('core')">LEARN</button>
+            <button id="nav-market" class="nav-btn" onclick="Router.go('market')">MARKET</button>
+            <button id="nav-admin" class="nav-btn" style="display:none; color:var(--gold);" onclick="Router.go('admin')">KING</button>
+        </div>
+    </div>
+
+    <div id="screen-core" class="screen">
+        <div id="math-display">
+            <div id="q-text" style="font-size:3rem; font-family:'Orbitron'; color:var(--neon); font-weight:900;">...</div>
+            <div id="opt-grid" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <div id="screen-market" class="screen">
+        <h2 style="font-family:'Orbitron'; color:var(--neon); text-align:center;">ARCHITECT MARKET</h2>
+        <div id="market-list" class="grid"></div>
+    </div>
+
+    <div id="screen-admin" class="screen">
+        <h2 style="font-family:'Orbitron'; color:var(--gold); text-align:center;">SOVEREIGN DECK</h2>
+        <div class="panel" style="border: 2px solid var(--gold);">
+            <p style="font-family:'Orbitron'; font-size:0.6rem; color:var(--gold);">FORGE NEW ITEM</p>
+            <input type="text" id="item-name" class="input-field" placeholder="ITEM NAME">
+            <input type="number" id="item-cost" class="input-field" placeholder="GEM COST">
+            <button class="action-btn" style="background:var(--gold); color:black;" onclick="App.deployToMarket()">DROP ITEM</button>
+            
+            <hr style="border:0; border-top:1px solid #333; margin:20px 0;">
+            <input type="text" id="bc-msg" class="input-field" placeholder="GLOBAL BROADCAST">
+            <button class="action-btn" style="background:var(--pink);" onclick="App.broadcast()">TRANSMIT</button>
+        </div>
+    </div>
+
+<script>
+const Setup = {
+    complete() {
+        const i1 = document.getElementById('interest-1').value;
+        if(!i1) return alert("Enter an interest!");
+        localStorage.setItem('architect_interests', JSON.stringify([i1]));
+        document.getElementById('screen-setup').style.display = 'none';
+        document.getElementById('hud').style.display = 'flex';
+        Router.go('core');
+        App.init();
+    }
+};
+
+const Router = {
+    go(s) {
+        document.querySelectorAll('.screen').forEach(scr => scr.style.display = 'none');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('screen-' + s).style.display = (s === 'core' ? 'flex' : 'block');
+        document.getElementById('nav-' + s).classList.add('active');
+        if(s === 'market') App.loadMarket();
+    }
+};
+
+const App = {
+    init() {
+        this.user = "STUDENT";
+        this.gems = 500;
+        this.grade = 5;
+        this.inv = [];
+        this.init3D();
+        this.nextQ();
+        this.animate();
+        // Default Market Items
+        if(!localStorage.getItem('nexus_drops')) {
+            localStorage.setItem('nexus_drops', JSON.stringify([
+                {n: "CYBER CALCULATOR", c: 1000},
+                {n: "VISUAL BAR MODELER", c: 2500},
+                {n: "DIAMOND COMPASS", c: 5000}
+            ]));
+        }
+    },
+    updateUI() {
+        document.getElementById('gems').innerText = this.gems.toLocaleString();
+    },
+    nextQ() {
+        let a = Math.floor(Math.random()*12)+1, b = Math.floor(Math.random()*12)+1;
+        this.curAns = a * b;
+        document.getElementById('q-text').innerText = `${a} × ${b}`;
+        const g = document.getElementById('opt-grid'); g.innerHTML = '';
+        [this.curAns, this.curAns+10, this.curAns-5].sort(()=>Math.random()-0.5).forEach(o => {
+            const btn = document.createElement('button'); btn.className='action-btn';
+            btn.style="background:rgba(255,255,255,0.05); margin-bottom:10px;";
+            btn.innerText = o;
+            btn.onclick = () => o === this.curAns ? (this.gems+=150, this.updateUI(), confetti(), this.nextQ()) : null;
+            g.appendChild(btn);
+        });
+    },
+    
+    // MARKET LOGIC
+    loadMarket() {
+        const shop = document.getElementById('market-list'); shop.innerHTML = '';
+        let drops = JSON.parse(localStorage.getItem('nexus_drops') || "[]");
+        drops.forEach(i => {
+            const isOwned = this.inv.includes(i.n);
+            shop.innerHTML += `
+                <div class="shop-card">
+                    <h3 style="font-size:0.7rem; color:var(--neon);">${i.n}</h3>
+                    <p style="color:var(--gold); font-size:0.8rem;">💎 ${i.c}</p>
+                    <button class="action-btn" style="padding:10px; font-size:0.5rem; background:${isOwned?'#333':'var(--pink)'}" 
+                        onclick="App.buy('${i.n}', ${i.c})">${isOwned ? 'OWNED' : 'BUY'}</button>
+                </div>`;
+        });
+    },
+    buy(n, c) {
+        if(this.gems >= c && !this.inv.includes(n)) {
+            this.gems -= c; this.inv.push(n); this.updateUI(); this.loadMarket(); confetti();
+        } else if (this.gems < c) { alert("NEED MORE MATH GEMS!"); }
+    },
+    deployToMarket() {
+        const n = document.getElementById('item-name').value.toUpperCase();
+        const c = parseInt(document.getElementById('item-cost').value);
+        if(!n || !c) return;
+        let drops = JSON.parse(localStorage.getItem('nexus_drops') || "[]");
+        drops.push({n, c});
+        localStorage.setItem('nexus_drops', JSON.stringify(drops));
+        alert("ITEM DEPLOYED TO GLOBAL MARKET");
+    },
+
+    broadcast() {
+        const msg = document.getElementById('bc-msg').value;
+        const b = document.getElementById('broadcast-banner');
+        document.getElementById('broadcast-text').innerText = "KING: " + msg.toUpperCase();
+        b.classList.add('active');
+        setTimeout(()=>b.classList.remove('active'), 5000);
+    },
+    init3D() {
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('world'), antialias: true, alpha: true });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.camera.position.z = 40;
+    },
+    animate() { requestAnimationFrame(()=>this.animate()); this.renderer.render(this.scene,this.camera); }
+};
+</script>
+</body>
+</html>
